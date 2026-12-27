@@ -6,6 +6,42 @@ namespace MvcProjem.Services;
 
 public sealed class StoreService
 {
+    private static readonly IReadOnlyDictionary<string, string> SeedProductImagePaths =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Nova Gamer R5"] = "/images/products/product-01.jpg",
+            ["Pulse Gamer i5"] = "/images/products/product-02.webp",
+            ["AMD Ryzen 5 5600"] = "/images/products/product-03.webp",
+            ["Intel Core i5-14400F"] = "/images/products/product-04.png",
+            ["GeForce RTX 4060 8 GB"] = "/images/products/product-05.jpg",
+            ["GeForce RTX 4070 12 GB"] = "/images/products/product-06.jpg",
+            ["DDR5 32 GB 6000 MHz"] = "/images/products/product-07.jpg",
+            ["NVMe SSD 1 TB"] = "/images/products/product-08.webp",
+            ["B550M Wi-Fi Anakart"] = "/images/products/product-09.png",
+            ["B760 DDR5 Anakart"] = "/images/products/product-10.jpg",
+            ["750 W 80+ Gold PSU"] = "/images/products/product-27.jpg",
+            ["240 mm Sıvı Soğutma"] = "/images/products/product-12.webp",
+            ["AMD Ryzen 7 5700X"] = "/images/products/product-13.png",
+            ["AMD Ryzen 7 7800X3D"] = "/images/products/product-14.jpg",
+            ["Intel Core i7-14700F"] = "/images/products/product-15.jpg",
+            ["GeForce RTX 4060 Ti 8 GB"] = "/images/products/product-16.jpg",
+            ["Radeon RX 7800 XT 16 GB"] = "/images/products/product-17.jpg",
+            ["GeForce RTX 4080 SUPER"] = "/images/products/product-18.jpg",
+            ["Radeon RX 7600 8 GB"] = "/images/products/product-19.jpg",
+            ["DDR5 16 GB 5600 MHz"] = "/images/products/product-20.jpg",
+            ["DDR4 32 GB 3600 MHz"] = "/images/products/product-21.jpg",
+            ["NVMe SSD 2 TB Gen4"] = "/images/products/product-22.png",
+            ["SATA SSD 1 TB"] = "/images/products/product-23.jpg",
+            ["B650 Wi-Fi Anakart"] = "/images/products/product-24.jpg",
+            ["Z790 Gaming Anakart"] = "/images/products/product-25.jpg",
+            ["650 W 80+ Bronze PSU"] = "/images/products/product-26.jpg",
+            ["850 W 80+ Gold PSU"] = "/images/products/product-27.jpg",
+            ["Kule Tipi Hava Soğutucu"] = "/images/products/product-28.jpg",
+            ["Çift Kule Hava Soğutucu"] = "/images/products/product-29.jpg",
+            ["3.5 inç HDD 2 TB"] = "/images/products/product-30.jpg",
+            ["DDR4 16 GB 3200 MHz"] = "/images/products/product-31.jpg"
+        };
+
     private readonly object gate = new();
     private List<Product> products =
     [
@@ -57,7 +93,11 @@ public sealed class StoreService
         var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
         productImagesDirectory = Path.Combine(webRoot, "uploads", "products");
         storeFile = Path.Combine(environment.ContentRootPath, "App_Data", "store.json");
-        var seededProducts = products;
+        var seededProducts = products.Select(product =>
+            SeedProductImagePaths.TryGetValue(product.Name, out var imagePath)
+                ? product with { ImagePath = imagePath }
+                : product).ToList();
+        products = seededProducts;
         seededProductNames = seededProducts.Select(product => product.Name).ToHashSet(StringComparer.Ordinal);
         if (File.Exists(storeFile))
         {
@@ -76,6 +116,28 @@ public sealed class StoreService
                 nextProductId = Math.Max(snapshot.NextProductId,
                     products.Select(product => product.Id).DefaultIfEmpty(0).Max() + 1);
                 var catalogUpdated = false;
+                for (var index = 0; index < products.Count; index++)
+                {
+                    if (string.IsNullOrWhiteSpace(products[index].ImagePath) &&
+                        SeedProductImagePaths.TryGetValue(products[index].Name, out var imagePath))
+                    {
+                        products[index] = products[index] with { ImagePath = imagePath };
+                        catalogUpdated = true;
+                    }
+                }
+                for (var index = 0; index < trashedProducts.Count; index++)
+                {
+                    var product = trashedProducts[index].Product;
+                    if (string.IsNullOrWhiteSpace(product.ImagePath) &&
+                        SeedProductImagePaths.TryGetValue(product.Name, out var imagePath))
+                    {
+                        trashedProducts[index] = trashedProducts[index] with
+                        {
+                            Product = product with { ImagePath = imagePath }
+                        };
+                        catalogUpdated = true;
+                    }
+                }
                 foreach (var seededProduct in seededProducts.Where(product =>
                              products.All(existing => existing.Name != product.Name) &&
                              trashedProducts.All(item => item.Product.Name != product.Name) &&
