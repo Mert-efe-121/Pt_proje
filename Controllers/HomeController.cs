@@ -11,11 +11,15 @@ public class HomeController(StoreService store) : Controller
     {
         ViewBag.Kategori = kategori;
         ViewBag.Ara = ara;
-        var products = store.GetProducts(kategori, ara)
-            .OrderBy(product => product.Category, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(product => product.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var products = ProductOrdering.ForStorefront(store.GetProducts(kategori, ara)).ToList();
         return View(products);
+    }
+
+    [HttpGet]
+    public IActionResult Ara(string? kategori, string? ara)
+    {
+        var products = ProductOrdering.ForStorefront(store.GetProducts(kategori, ara)).ToList();
+        return PartialView("_ProductResults", products);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

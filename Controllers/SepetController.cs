@@ -15,9 +15,9 @@ public class SepetController(StoreService store) : Controller
     public IActionResult Index()
     {
         var cart = GetCart();
-        var lines = cart.Select(entry => (Product: store.GetProduct(entry.Key), entry.Value))
-            .Where(item => item.Product is not null && item.Value > 0)
-            .Select(item => new CartLine(item.Product!, item.Value))
+        var lines = ProductOrdering.ForStorefront(cart.Keys.Select(store.GetProduct).OfType<Product>())
+            .Where(product => cart.GetValueOrDefault(product.Id) > 0)
+            .Select(product => new CartLine(product, cart[product.Id]))
             .ToList();
         return View(new CartViewModel { Items = lines });
     }
@@ -54,19 +54,32 @@ public class SepetController(StoreService store) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Guncelle(int id, int quantity)
+    public IActionResult Guncelle(Dictionary<int, int> quantities, bool continueToCheckout = false)
     {
+        if (quantities.Values.Any(quantity => quantity < 0))
+        {
+            TempData["Error"] = "Sepetteki ürün adedi negatif olamaz.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var cart = GetCart();
-        if (quantity <= 0)
-            cart.Remove(id);
-        else if (store.GetProduct(id) is not null)
-            cart[id] = quantity;
+        foreach (var (id, quantity) in quantities)
+        {
+            if (quantity == 0 || store.GetProduct(id) is null)
+                cart.Remove(id);
+            else
+                cart[id] = quantity;
+        }
+
         var reservedCart = store.SyncCartReservation(HttpContext.Session.Id, cart);
         SaveCart(reservedCart);
-        if (quantity > 0 && reservedCart.GetValueOrDefault(id) != quantity)
+        var stockChanged = cart.Any(item => reservedCart.GetValueOrDefault(item.Key) != item.Value);
+        if (stockChanged)
             TempData["Error"] = "Stok miktarı değişti; sepet adedi mevcut stoğa göre güncellendi.";
-        else if (quantity <= 0)
-            TempData["Success"] = "Ürün sepetten çıkarıldı ve stok serbest bırakıldı.";
+
+        if (continueToCheckout && !stockChanged && reservedCart.Count > 0)
+            return RedirectToAction(nameof(Odeme));
+
         return RedirectToAction(nameof(Index));
     }
 

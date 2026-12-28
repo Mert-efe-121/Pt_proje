@@ -25,7 +25,7 @@
 <section class="catalog section-shell" id="urunler">
     <div class="section-heading">
         <div><div class="eyebrow">MAĞAZA / DONANIM</div><h2>İhtiyacınıza uygun ürünleri <span>bulun.</span></h2></div>
-        <form class="search-form" asp-controller="Home" asp-action="Index" method="get"><input name="ara" value="@ViewBag.Ara" placeholder="Ürün ara..." aria-label="Ürün ara" /><button aria-label="Ara">⌕</button></form>
+        <form class="search-form" asp-controller="Home" asp-action="Index" method="get" data-live-search data-search-url="@Url.Action("Ara", "Home")"><input name="ara" value="@ViewBag.Ara" placeholder="Ürün ara..." aria-label="Ürün ara" /><input type="hidden" name="kategori" value="@ViewBag.Kategori" /><button aria-label="Ara">⌕</button></form>
     </div>
     <div class="category-list">
         @foreach (var category in categories)
@@ -34,27 +34,8 @@
             <a class="category-chip @(active ? "active" : "")" asp-controller="Home" asp-action="Index" asp-route-kategori="@(category == "Tümü" ? null : category)" asp-route-ara="@ViewBag.Ara">@category</a>
         }
     </div>
-    @if (Model.Count == 0)
-    {
-        <div class="empty-state"><span>⌕</span><h3>Ürün bulunamadı</h3><p>Aramanı veya kategori seçimini değiştirebilirsin.</p></div>
-    }
-    else
-    {
-        <div class="product-grid">
-        @foreach (var product in Model)
-        {
-            <article class="product-card">
-                <div class="product-visual"><span class="product-category">@product.Category</span>@if (!string.IsNullOrWhiteSpace(product.ImagePath)) { <img class="product-image" src="@product.ImagePath" alt="@product.Name" /> } else { <span class="product-icon">@product.Icon</span> }<span class="visual-id">P / @product.Id.ToString("00")</span></div>
-                <div class="product-info">
-                    <div class="product-rating"><span>✦ ÖNE ÇIKAN</span><span class="stock-label @(product.Stock == 0 ? "out" : "")">@(product.Stock == 0 ? "Stokta yok" : $"Stokta {product.Stock} adet")</span></div>
-                    <h3>@product.Name</h3><p>@product.Description</p>
-                    <div class="product-buy"><strong>@product.Price.ToString("N0") <small>₺</small></strong>
-                        @if (product.Stock > 0) { <form asp-controller="Sepet" asp-action="Ekle" method="post" data-cart-add><input type="hidden" name="id" value="@product.Id" /><button class="add-button" aria-label="Sepete ekle">＋</button></form> }
-                        else { <button class="add-button disabled" disabled>—</button> }
-                    </div>
-                </div>
-            </article>
-        }
-        </div>
-    }
+    <p class="search-status" role="status" aria-live="polite" data-search-status hidden></p>
+    <div id="product-results" aria-live="polite">
+        @await Html.PartialAsync("_ProductResults", Model)
+    </div>
 </section>

@@ -136,28 +136,74 @@
         });
 
         const searchForm = document.querySelector(".search-form");
-        const catalogScrollKey = "catalog-search-scroll";
-        if (searchForm) {
-            searchForm.addEventListener("submit", () => {
-                const targetPath = new URL(searchForm.action, window.location.href).pathname;
-                sessionStorage.setItem(catalogScrollKey, `${targetPath}|${window.scrollY}`);
+        if (searchForm && searchForm.hasAttribute("data-live-search")) {
+            const searchInput = searchForm.querySelector("input[name='ara']");
+            const categoryInput = searchForm.querySelector("input[name='kategori']");
+            const searchStatus = document.querySelector("[data-search-status]");
+            const productResults = document.getElementById("product-results");
+            let searchTimer;
+            let activeSearch;
+
+            const updateCategoryLinks = () => {
+                document.querySelectorAll(".category-chip").forEach(link => {
+                    const categoryUrl = new URL(link.href, window.location.href);
+                    if (searchInput.value.trim()) categoryUrl.searchParams.set("ara", searchInput.value.trim());
+                    else categoryUrl.searchParams.delete("ara");
+                    link.href = categoryUrl.toString();
+                });
+            };
+
+            const searchProducts = async () => {
+                if (activeSearch) activeSearch.abort();
+                const request = new AbortController();
+                activeSearch = request;
+                const parameters = new URLSearchParams();
+                if (searchInput.value.trim()) parameters.set("ara", searchInput.value.trim());
+                if (categoryInput.value) parameters.set("kategori", categoryInput.value);
+
+                const searchUrl = new URL(searchForm.dataset.searchUrl, window.location.href);
+                searchUrl.search = parameters.toString();
+                productResults.setAttribute("aria-busy", "true");
+                searchStatus.hidden = true;
+                searchStatus.textContent = "";
+
+                try {
+                    const response = await fetch(searchUrl, { signal: request.signal });
+                    if (!response.ok) throw new Error("Ürün araması başarısız oldu.");
+                    productResults.innerHTML = await response.text();
+
+                    const pageUrl = new URL(searchForm.action, window.location.href);
+                    if (searchInput.value.trim()) pageUrl.searchParams.set("ara", searchInput.value.trim());
+                    else pageUrl.searchParams.delete("ara");
+                    if (categoryInput.value) pageUrl.searchParams.set("kategori", categoryInput.value);
+                    else pageUrl.searchParams.delete("kategori");
+                    history.replaceState(history.state, "", `${pageUrl.pathname}${pageUrl.search}#urunler`);
+                } catch (error) {
+                    if (error instanceof DOMException && error.name === "AbortError") return;
+                    searchStatus.textContent = "Arama sırasında bir sorun oluştu. Lütfen tekrar deneyin.";
+                    searchStatus.hidden = false;
+                } finally {
+                    if (activeSearch === request) {
+                        productResults.removeAttribute("aria-busy");
+                        activeSearch = null;
+                    }
+                }
+            };
+
+            searchInput.addEventListener("input", () => {
+                clearTimeout(searchTimer);
+                if (activeSearch) activeSearch.abort();
+                updateCategoryLinks();
+                searchTimer = setTimeout(searchProducts, 250);
+            });
+
+            searchForm.addEventListener("submit", event => {
+                event.preventDefault();
+                clearTimeout(searchTimer);
+                searchProducts();
             });
         }
 
-        const savedCatalogScroll = sessionStorage.getItem(catalogScrollKey);
-        if (savedCatalogScroll) {
-            sessionStorage.removeItem(catalogScrollKey);
-            const [targetPath, scrollYText] = savedCatalogScroll.split("|");
-            const scrollY = Number(scrollYText);
-            if (targetPath === window.location.pathname && Number.isFinite(scrollY)) {
-                window.addEventListener("load", () => {
-                    const scrollBehavior = document.documentElement.style.scrollBehavior;
-                    document.documentElement.style.scrollBehavior = "auto";
-                    window.scrollTo(0, scrollY);
-                    document.documentElement.style.scrollBehavior = scrollBehavior;
-                }, { once: true });
-            }
-        }
     </script>
 </body>
 </html>

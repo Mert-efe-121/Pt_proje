@@ -64,6 +64,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .search-form { width: 250px; display: flex; border-bottom: 1px solid #42434b; }
 .search-form input { width: 100%; border: 0; padding: 11px 3px; background: none; color: var(--text); font-size: 12px; outline: none; }
 .search-form button { border: 0; background: none; color: var(--lime); cursor: pointer; font-size: 21px; }
+.search-status { margin: -12px 0 14px; color: #ffaaaa; font-size: 11px; }
 .category-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 24px; }
 .category-chip { padding: 9px 15px; border: 1px solid #33353e; border-radius: 30px; color: #adaeb5; font-size: 11px; transition: .18s; }
 .category-chip:hover, .category-chip.active { border-color: var(--lime); color: var(--lime); background: #c4f0600d; }
@@ -105,12 +106,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .cart-item { display: grid; grid-template-columns: 54px minmax(150px,1fr) auto auto; align-items: center; gap: 16px; min-height: 105px; border-bottom: 1px solid #2a2c33; }
 .cart-item:last-child { border: 0; }
 .cart-product-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 7px; background: #24232d; font-size: 25px; }
+.cart-product-image { width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
 .cart-product-info h3 { margin: 5px 0; font: 600 14px var(--display); }
 .cart-product-info small { color: var(--muted); font-size: 10px; }
 .quantity-form { display: flex; align-items: center; gap: 7px; }
 .quantity-form label { color: var(--muted); font-size: 10px; }
 .quantity-form input, .stock-form input { width: 56px; padding: 8px 5px; border: 1px solid #3a3c44; border-radius: 5px; background: #121319; color: var(--text); }
 .quantity-form .text-button { font-size: 10px; }
+.cart-update-actions { display: flex; justify-content: flex-end; padding: 14px 0; border-top: 1px solid #2a2c33; }
 .line-total { min-width: 82px; text-align: right; font: 600 14px var(--display); }
 .summary-card { padding: 21px; }
 .summary-line, .summary-total { display: flex; justify-content: space-between; gap: 14px; margin-top: 17px; color: #b4b5bc; font-size: 11px; }

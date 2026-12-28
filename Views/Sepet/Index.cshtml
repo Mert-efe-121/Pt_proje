@@ -1,4 +1,4 @@
-﻿@model MvcProjem.Models.CartViewModel
+@model MvcProjem.Models.CartViewModel
 @{
     ViewData["Title"] = "Alışveriş sepeti";
 }
@@ -10,21 +10,38 @@
     }
     else
     {
-        <div class="cart-layout"><div class="cart-items">
+        <div class="cart-layout"><form asp-action="Guncelle" method="post" class="cart-items" data-cart-update-form>
+            <input type="hidden" name="continueToCheckout" value="false" data-continue-to-checkout />
             @foreach (var item in Model.Items)
             {
-                <article class="cart-item"><div class="cart-product-icon">@item.Product.Icon</div><div class="cart-product-info"><span class="product-category">@item.Product.Category</span><h3>@item.Product.Name</h3><small>@item.Product.Price.ToString("N0") ₺ / adet · Stok: @item.Product.Stock</small></div>
-                    <form asp-action="Guncelle" method="post" class="quantity-form" data-cart-quantity-form><input type="hidden" name="id" value="@item.Product.Id" /><label for="q-@item.Product.Id">Adet</label><input id="q-@item.Product.Id" type="number" name="quantity" value="@item.Quantity" min="0" max="@(item.Product.Stock + item.Quantity)" data-unit-price="@item.Product.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-line-total="line-total-@item.Product.Id" /></form>
+                <article class="cart-item"><div class="cart-product-icon">
+                    @if (!string.IsNullOrWhiteSpace(item.Product.ImagePath))
+                    {
+                        <img class="cart-product-image" src="@item.Product.ImagePath" alt="@item.Product.Name" />
+                    }
+                    else
+                    {
+                        @item.Product.Icon
+                    }
+                </div><div class="cart-product-info"><span class="product-category">@item.Product.Category</span><h3>@item.Product.Name</h3><small>@item.Product.Price.ToString("N0") ₺ / adet · Stok: @item.Product.Stock</small></div>
+                    <div class="quantity-form"><label for="q-@item.Product.Id">Adet (0 = sil)</label><input id="q-@item.Product.Id" type="number" name="quantities[@(item.Product.Id)]" value="@item.Quantity" min="0" max="@(item.Product.Stock + item.Quantity)" required data-unit-price="@item.Product.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-line-total="line-total-@item.Product.Id" /><button class="small-button" type="button" data-remove-cart-item>Sil</button></div>
                     <strong class="line-total" id="line-total-@item.Product.Id">@item.Total.ToString("N0") ₺</strong>
                 </article>
             }
-        </div><aside class="summary-card"><div class="eyebrow">SİPARİŞ ÖZETİ</div><div class="summary-line"><span>Ara toplam</span><strong id="cart-subtotal">@Model.Total.ToString("N0") ₺</strong></div><div class="summary-line"><span>Kargo</span><span>Sonraki adımda</span></div><div class="summary-total"><span>Toplam</span><strong id="cart-total">@Model.Total.ToString("N0") ₺</strong></div><a class="button button-primary button-wide" asp-action="Odeme">Teslimata geç <span>→</span></a><a class="back-link" asp-controller="Home" asp-action="Index">← Alışverişe devam et</a></aside></div>
+            <div class="cart-update-actions"><button class="small-button" type="submit">Sepeti Güncelle</button></div>
+        </form><aside class="summary-card"><div class="eyebrow">SİPARİŞ ÖZETİ</div><div class="summary-line"><span>Ara toplam</span><strong id="cart-subtotal">@Model.Total.ToString("N0") ₺</strong></div><div class="summary-line"><span>Kargo</span><span>Sonraki adımda</span></div><div class="summary-total"><span>Toplam</span><strong id="cart-total">@Model.Total.ToString("N0") ₺</strong></div><a class="button button-primary button-wide" asp-action="Odeme" data-cart-checkout>Teslimata geç <span>→</span></a><a class="back-link" asp-controller="Home" asp-action="Index">← Alışverişe devam et</a></aside></div>
     }
 </section>
 @section Scripts {
     <script>
-        const quantityInputs = document.querySelectorAll("[data-cart-quantity-form] input[name='quantity']");
+    const cartUpdateForm = document.querySelector("[data-cart-update-form]");
+    if (cartUpdateForm) {
+        const quantityInputs = cartUpdateForm.querySelectorAll("input[name^='quantities[']");
+        const checkoutLink = document.querySelector("[data-cart-checkout]");
+        const continueToCheckoutInput = cartUpdateForm.querySelector("[data-continue-to-checkout]");
         const formatPrice = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
+        let hasUnsavedChanges = false;
+        let continueToCheckout = false;
 
         const updateCartTotals = () => {
             let total = 0;
@@ -39,19 +56,33 @@
         };
 
         quantityInputs.forEach(input => {
-            let submitTimer;
-            const form = input.form;
-            const submitUpdate = () => {
-                clearTimeout(submitTimer);
-                form.requestSubmit();
-            };
-
             input.addEventListener("input", () => {
                 updateCartTotals();
-                clearTimeout(submitTimer);
-                submitTimer = setTimeout(submitUpdate, 600);
+                hasUnsavedChanges = true;
+                if (input.value === "0") cartUpdateForm.requestSubmit();
             });
-            input.addEventListener("change", submitUpdate);
         });
+
+        cartUpdateForm.querySelectorAll("[data-remove-cart-item]").forEach(button => {
+            button.addEventListener("click", () => {
+                const input = button.closest(".cart-item").querySelector("input[name^='quantities[']");
+                input.value = "0";
+                updateCartTotals();
+                hasUnsavedChanges = true;
+                cartUpdateForm.requestSubmit();
+            });
+        });
+
+        cartUpdateForm.addEventListener("submit", () => {
+            continueToCheckoutInput.value = continueToCheckout ? "true" : "false";
+        });
+
+        checkoutLink.addEventListener("click", event => {
+            if (!hasUnsavedChanges) return;
+            event.preventDefault();
+            continueToCheckout = true;
+            cartUpdateForm.requestSubmit();
+        });
+    }
     </script>
 }
