@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Mrtef\\Desktop\\PTdeneme\\MvcProjem.csproj": {}
+    "F:\\UNI\\Pt_proje\\MvcProjem.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Mrtef\\Desktop\\PTdeneme\\MvcProjem.csproj": {
+    "F:\\UNI\\Pt_proje\\MvcProjem.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Mrtef\\Desktop\\PTdeneme\\MvcProjem.csproj",
+        "projectUniqueName": "F:\\UNI\\Pt_proje\\MvcProjem.csproj",
         "projectName": "MvcProjem",
-        "projectPath": "C:\\Users\\Mrtef\\Desktop\\PTdeneme\\MvcProjem.csproj",
+        "projectPath": "F:\\UNI\\Pt_proje\\MvcProjem.csproj",
         "packagesPath": "C:\\Users\\Mrtef\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Mrtef\\Desktop\\PTdeneme\\obj\\",
+        "outputPath": "F:\\UNI\\Pt_proje\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
