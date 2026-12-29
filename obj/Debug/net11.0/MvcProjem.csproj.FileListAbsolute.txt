@@ -719,7 +719,6 @@ C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\scopedcss\bundle\MvcProjem.sty
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\scopedcss\projectbundle\MvcProjem.bundle.scp.css
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\gup2qlylmt-{0}-rjdcloqhyr-rjdcloqhyr.gz
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\niyu49zmbr-{0}-xq8rslb1an-xq8rslb1an.gz
-C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\5rjfydcqlz-{0}-zcheusbw7b-zcheusbw7b.gz
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\yzogfuf58u-{0}-61n19gt1b8-61n19gt1b8.gz
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\y69521lgy8-{0}-xtxxf3hu2r-xtxxf3hu2r.gz
 C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\gpal8lbj1w-{0}-iyxtrf9n29-iyxtrf9n29.gz
@@ -810,3 +809,4 @@ C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.runtimeconfig.dev.json
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.dll
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.pdb
+C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\5rjfydcqlz-{0}-lix1081wfz-lix1081wfz.gz

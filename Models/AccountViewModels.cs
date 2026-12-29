@@ -35,6 +35,39 @@ public sealed class AdminLoginViewModel
     public string Password { get; set; } = "";
 }
 
+public sealed class ProfileViewModel
+{
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Identifier { get; set; } = "";
+    public bool IsAdmin { get; set; }
+    public bool CanEdit { get; set; }
+}
+
+public sealed class ProfileDetailsUpdateViewModel
+{
+    [Required, StringLength(80, MinimumLength = 2), Display(Name = "Ad soyad")]
+    public string FullName { get; set; } = "";
+
+    [Required, EmailAddress, Display(Name = "E-posta")]
+    public string Email { get; set; } = "";
+
+    [Required, DataType(DataType.Password), Display(Name = "Mevcut şifre")]
+    public string CurrentPassword { get; set; } = "";
+}
+
+public sealed class ChangePasswordViewModel
+{
+    [Required, DataType(DataType.Password), Display(Name = "Mevcut şifre")]
+    public string CurrentPasswordForChange { get; set; } = "";
+
+    [Required, StringLength(100, MinimumLength = 8), DataType(DataType.Password), Display(Name = "Yeni şifre")]
+    public string NewPassword { get; set; } = "";
+
+    [Required, Compare(nameof(NewPassword), ErrorMessage = "Yeni şifreler aynı olmalı."), DataType(DataType.Password), Display(Name = "Yeni şifre tekrar")]
+    public string ConfirmNewPassword { get; set; } = "";
+}
+
 public sealed class NewAdminAccountViewModel
 {
     [Required, StringLength(50, MinimumLength = 3), Display(Name = "Yönetici kullanıcı adı")]

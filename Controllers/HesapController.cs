@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +11,7 @@ namespace MvcProjem.Controllers;
 public class HesapController(
     AccountService accounts,
     AdminAuditService audit,
+    StoreService store,
     IConfiguration configuration) : Controller
 {
     [HttpGet]
@@ -19,12 +21,75 @@ public class HesapController(
         return View();
     }
 
+    [Authorize, HttpGet]
+    public IActionResult Profil() => View(BuildProfileViewModel());
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProfilBilgileri(ProfileDetailsUpdateViewModel model)
+    {
+        var currentEmail = EditableCustomerEmail();
+        if (currentEmail is null)
+            return Forbid();
+        if (!ModelState.IsValid)
+            return View(nameof(Profil), BuildProfileViewModel(model.FullName, model.Email));
+
+        var result = accounts.UpdateCustomerProfile(
+            currentEmail, model.FullName, model.Email, model.CurrentPassword, null,
+            store.UpdateCustomerEmail, out var updatedAccount);
+        if (result != AccountService.ProfileUpdateResult.Updated)
+        {
+            if (await HandleMissingProfileAccount(result))
+                return RedirectToAction(nameof(Giris));
+            AddProfileUpdateError(result, nameof(model.FullName));
+            return View(nameof(Profil), BuildProfileViewModel(model.FullName, model.Email));
+        }
+
+        await SignInAsync(updatedAccount!.Email, updatedAccount.Email, updatedAccount.FullName, updatedAccount.Role);
+        TempData["Success"] = "Hesap bilgileriniz güncellendi.";
+        return RedirectToAction(nameof(Profil));
+    }
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SifreGuncelle(ChangePasswordViewModel model)
+    {
+        var currentEmail = EditableCustomerEmail();
+        if (currentEmail is null)
+            return Forbid();
+        if (!ModelState.IsValid)
+            return View(nameof(Profil), BuildProfileViewModel());
+
+        var fullName = User.Identity?.Name ?? "";
+        var result = accounts.UpdateCustomerProfile(
+            currentEmail, fullName, currentEmail, model.CurrentPasswordForChange, model.NewPassword,
+            store.UpdateCustomerEmail, out var updatedAccount);
+        if (result != AccountService.ProfileUpdateResult.Updated)
+        {
+            if (await HandleMissingProfileAccount(result))
+                return RedirectToAction(nameof(Giris));
+            AddProfileUpdateError(result, nameof(model.NewPassword));
+            return View(nameof(Profil), BuildProfileViewModel());
+        }
+
+        await SignInAsync(updatedAccount!.Email, updatedAccount.Email, updatedAccount.FullName, updatedAccount.Role);
+        TempData["Success"] = "Şifreniz güncellendi.";
+        return RedirectToAction(nameof(Profil));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Giris(LoginViewModel model, string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
         if (!ModelState.IsValid)
             return View(model);
+
+        var account = accounts.Validate(model.Username, model.Password);
+        if (account is not null)
+        {
+            await SignInAsync(account.Email, account.Email, account.FullName, account.Role);
+            if (account.Role == AccountService.AdminRole)
+                return RedirectToAction("Index", "Admin");
+            return LocalRedirect(ValidReturnUrl(returnUrl) ?? Url.Action("Index", "Home")!);
+        }
 
         if (TryAuthenticateAdmin(model.Username, model.Password, out var adminUsername, out var adminFullName))
         {
@@ -33,16 +98,8 @@ public class HesapController(
             return RedirectToAction("Index", "Admin");
         }
 
-        var account = accounts.Validate(model.Username, model.Password);
-        if (account is null)
-        {
-            ModelState.AddModelError("", "Kullanıcı adı veya şifre hatalı.");
-            return View(model);
-        }
-        await SignInAsync(account.Email, account.Email, account.FullName, account.Role);
-        if (account.Role == AccountService.AdminRole)
-            return RedirectToAction("Index", "Admin");
-        return LocalRedirect(ValidReturnUrl(returnUrl) ?? Url.Action("Index", "Home")!);
+        ModelState.AddModelError("", "Kullanıcı adı veya şifre hatalı.");
+        return View(model);
     }
 
     [HttpGet]
@@ -105,6 +162,62 @@ public class HesapController(
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         return HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity));
+    }
+
+    private ProfileViewModel BuildProfileViewModel(string? fullName = null, string? email = null)
+    {
+        var isAdmin = User.IsInRole(AccountService.AdminRole);
+        var accountEmail = User.FindFirstValue(ClaimTypes.Email) ?? "";
+        return new ProfileViewModel
+        {
+            FullName = fullName ?? User.Identity?.Name ?? "",
+            Email = email ?? accountEmail,
+            Identifier = isAdmin ? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "" : accountEmail,
+            IsAdmin = isAdmin,
+            CanEdit = User.FindFirstValue("account_source") == "customer"
+        };
+    }
+
+    private string? EditableCustomerEmail()
+    {
+        if (User.FindFirstValue("account_source") != "customer")
+            return null;
+        var email = User.FindFirstValue(ClaimTypes.Email);
+        return string.IsNullOrWhiteSpace(email) ? null : email;
+    }
+
+    private async Task<bool> HandleMissingProfileAccount(AccountService.ProfileUpdateResult result)
+    {
+        if (result != AccountService.ProfileUpdateResult.AccountNotFound)
+            return false;
+
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return true;
+    }
+
+    private void AddProfileUpdateError(AccountService.ProfileUpdateResult result, string conflictField)
+    {
+        switch (result)
+        {
+            case AccountService.ProfileUpdateResult.InvalidProfile:
+                ModelState.AddModelError("", "Ad soyad ve e-posta bilgilerini kontrol edin.");
+                break;
+            case AccountService.ProfileUpdateResult.InvalidCurrentPassword:
+                var passwordField = conflictField == nameof(ChangePasswordViewModel.NewPassword)
+                    ? nameof(ChangePasswordViewModel.CurrentPasswordForChange)
+                    : nameof(ProfileDetailsUpdateViewModel.CurrentPassword);
+                ModelState.AddModelError(passwordField, "Mevcut şifre hatalı.");
+                break;
+            case AccountService.ProfileUpdateResult.EmailAlreadyInUse:
+                ModelState.AddModelError(nameof(ProfileDetailsUpdateViewModel.Email), "Bu e-posta adresi başka bir hesapta kullanılıyor.");
+                break;
+            case AccountService.ProfileUpdateResult.LoginAlreadyInUse:
+                var message = conflictField == nameof(ChangePasswordViewModel.NewPassword)
+                    ? "Bu şifre, aynı ad soyadla başka bir hesapta kullanılıyor."
+                    : "Bu ad soyad ve şifre başka bir hesapta kullanılıyor.";
+                ModelState.AddModelError(conflictField, message);
+                break;
+        }
     }
 
     private bool TryAuthenticateAdmin(string username, string password, out string signedInUsername, out string fullName)

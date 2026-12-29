@@ -381,6 +381,32 @@ public sealed class StoreService
                 .OrderByDescending(order => order.CreatedAt).ToList();
     }
 
+    public void UpdateCustomerEmail(string previousEmail, string newEmail)
+    {
+        lock (gate)
+        {
+            var affectedOrders = orders.Select((order, index) => (Order: order, Index: index))
+                .Where(item => string.Equals(item.Order.CustomerEmail, previousEmail, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (affectedOrders.Count == 0)
+                return;
+
+            foreach (var item in affectedOrders)
+                orders[item.Index] = item.Order with { CustomerEmail = newEmail };
+
+            try
+            {
+                SaveStore();
+            }
+            catch
+            {
+                foreach (var item in affectedOrders)
+                    orders[item.Index] = item.Order;
+                throw;
+            }
+        }
+    }
+
     public IReadOnlyList<StoreOrder> GetOrders()
     {
         lock (gate)
