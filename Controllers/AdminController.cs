@@ -109,6 +109,26 @@ public class AdminController(
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult KullaniciYetkisiDuzenle(string email, string role)
+    {
+        if (role is not (AccountService.CustomerRole or AccountService.AdminRole))
+        {
+            TempData["Error"] = "Geçersiz kullanıcı yetkisi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!accounts.SetCustomerRole(email, role))
+        {
+            TempData["Error"] = "Kullanıcı bulunamadı veya yetkisi güncellenemedi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        audit.Record(User.Identity!.Name!, "user_role_changed", $"{email}: {role}");
+        TempData["Success"] = "Kullanıcı yetkisi güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
     private void PopulateDashboard(
         NewProductViewModel? newProduct = null,
         NewAdminAccountViewModel? newAdmin = null)

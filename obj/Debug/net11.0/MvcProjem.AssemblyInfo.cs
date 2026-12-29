@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MvcProjem")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d6bc006d9d249cdb8f8f68e763fa2cac74248bd1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+58c257ef3d29360ad66f970dc59840de88d3172a")]
 [assembly: System.Reflection.AssemblyProductAttribute("MvcProjem")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MvcProjem")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

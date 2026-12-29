@@ -4,8 +4,8 @@ namespace MvcProjem.Models;
 
 public sealed class LoginViewModel
 {
-    [Required, EmailAddress, Display(Name = "E-posta")]
-    public string Email { get; set; } = "";
+    [Required, StringLength(80, MinimumLength = 2), Display(Name = "Ad soyad (kullanıcı adı)")]
+    public string Username { get; set; } = "";
 
     [Required, DataType(DataType.Password), Display(Name = "Şifre")]
     public string Password { get; set; } = "";
