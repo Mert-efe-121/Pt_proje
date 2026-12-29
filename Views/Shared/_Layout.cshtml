@@ -40,10 +40,14 @@
                 }
             </div>
             <div class="nav-actions">
-                <a class="nav-account" asp-controller="Hesap" asp-action="Giris">
-                    @if (User.Identity?.IsAuthenticated == true) { <span>@User.Identity.Name</span> }
-                    else { <span>Giriş yap</span> }
-                </a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="nav-account" asp-controller="Hesap" asp-action="Profil">@User.Identity.Name</a>
+                }
+                else
+                {
+                    <a class="nav-account" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+                }
                 <a class="nav-account" asp-controller="Sepet" asp-action="Siparislerim">Siparişlerim</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {

@@ -55,11 +55,7 @@ public sealed class AccountService
             accounts.Add(account.Email, account);
             try
             {
-                var directory = Path.GetDirectoryName(accountsFile)!;
-                Directory.CreateDirectory(directory);
-                var temporaryFile = accountsFile + ".tmp";
-                File.WriteAllText(temporaryFile, JsonSerializer.Serialize(accounts.Values));
-                File.Move(temporaryFile, accountsFile, true);
+                SaveAccounts();
             }
             catch
             {
@@ -112,11 +108,7 @@ public sealed class AccountService
             account.Role = role;
             try
             {
-                var directory = Path.GetDirectoryName(accountsFile)!;
-                Directory.CreateDirectory(directory);
-                var temporaryFile = accountsFile + ".tmp";
-                File.WriteAllText(temporaryFile, JsonSerializer.Serialize(accounts.Values));
-                File.Move(temporaryFile, accountsFile, true);
+                SaveAccounts();
             }
             catch
             {
@@ -124,6 +116,84 @@ public sealed class AccountService
                 throw;
             }
             return true;
+        }
+    }
+
+    public ProfileUpdateResult UpdateCustomerProfile(
+        string currentEmail,
+        string fullName,
+        string email,
+        string currentPassword,
+        string? newPassword,
+        Action<string, string> updateRelatedRecords,
+        out CustomerAccount? updatedAccount)
+    {
+        updatedAccount = null;
+        if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email))
+            return ProfileUpdateResult.InvalidProfile;
+
+        fullName = fullName.Trim();
+        email = email.Trim();
+        lock (gate)
+        {
+            if (!accounts.TryGetValue(currentEmail.Trim(), out var account))
+                return ProfileUpdateResult.AccountNotFound;
+            if (passwordHasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) ==
+                PasswordVerificationResult.Failed)
+                return ProfileUpdateResult.InvalidCurrentPassword;
+            if (accounts.TryGetValue(email, out var existingAccount) && !ReferenceEquals(existingAccount, account))
+                return ProfileUpdateResult.EmailAlreadyInUse;
+
+            var passwordForUniqueness = string.IsNullOrEmpty(newPassword) ? currentPassword : newPassword;
+            if (accounts.Values.Any(existing =>
+                    !ReferenceEquals(existing, account) &&
+                    string.Equals(existing.FullName, fullName, StringComparison.OrdinalIgnoreCase) &&
+                    passwordHasher.VerifyHashedPassword(existing, existing.PasswordHash, passwordForUniqueness) !=
+                    PasswordVerificationResult.Failed))
+                return ProfileUpdateResult.LoginAlreadyInUse;
+
+            var previousEmail = account.Email;
+            var previousFullName = account.FullName;
+            var previousUsername = account.Username;
+            var previousPasswordHash = account.PasswordHash;
+            var emailChanged = !string.Equals(previousEmail, email, StringComparison.Ordinal);
+
+            if (emailChanged)
+                accounts.Remove(previousEmail);
+            account.Email = email;
+            account.FullName = fullName;
+            account.Username = fullName;
+            if (!string.IsNullOrEmpty(newPassword))
+                account.PasswordHash = passwordHasher.HashPassword(account, newPassword);
+            accounts[email] = account;
+
+            try
+            {
+                SaveAccounts();
+                if (emailChanged)
+                    updateRelatedRecords(previousEmail, email);
+            }
+            catch (Exception updateError)
+            {
+                accounts.Remove(email);
+                account.Email = previousEmail;
+                account.FullName = previousFullName;
+                account.Username = previousUsername;
+                account.PasswordHash = previousPasswordHash;
+                accounts[previousEmail] = account;
+                try
+                {
+                    SaveAccounts();
+                }
+                catch (Exception rollbackError)
+                {
+                    throw new AggregateException("Profil güncellemesi geri alınamadı.", updateError, rollbackError);
+                }
+                throw;
+            }
+
+            updatedAccount = account;
+            return ProfileUpdateResult.Updated;
         }
     }
 
@@ -137,6 +207,15 @@ public sealed class AccountService
     {
         lock (gate)
             return administrators.ContainsKey(username.Trim());
+    }
+
+    private void SaveAccounts()
+    {
+        var directory = Path.GetDirectoryName(accountsFile)!;
+        Directory.CreateDirectory(directory);
+        var temporaryFile = accountsFile + ".tmp";
+        File.WriteAllText(temporaryFile, JsonSerializer.Serialize(accounts.Values));
+        File.Move(temporaryFile, accountsFile, true);
     }
 
     public IReadOnlyList<AdminSummary> GetAdministrators()
@@ -186,8 +265,8 @@ public sealed class AccountService
 
     public sealed class CustomerAccount(string email, string fullName)
     {
-        public string Email { get; } = email;
-        public string FullName { get; } = fullName;
+        public string Email { get; set; } = email;
+        public string FullName { get; set; } = fullName;
         public string PasswordHash { get; set; } = "";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string Role { get; set; } = CustomerRole;
@@ -204,4 +283,14 @@ public sealed class AccountService
 
     public sealed record CustomerSummary(string Username, string Email, string FullName, DateTime CreatedAt, string Role);
     public sealed record AdminSummary(string Username, string FullName, DateTime CreatedAt);
+
+    public enum ProfileUpdateResult
+    {
+        Updated,
+        AccountNotFound,
+        InvalidProfile,
+        InvalidCurrentPassword,
+        EmailAlreadyInUse,
+        LoginAlreadyInUse
+    }
 }

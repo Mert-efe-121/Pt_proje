@@ -1,0 +1,18 @@
+@model MvcProjem.Models.ProfileDetailsUpdateViewModel
+<section class="profile-edit-section">
+    <div class="eyebrow">HESAP BİLGİLERİ</div>
+    <form asp-action="ProfilBilgileri" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <label asp-for="FullName"></label>
+        <input asp-for="FullName" autocomplete="name" />
+        <span asp-validation-for="FullName" class="validation"></span>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" autocomplete="email" />
+        <span asp-validation-for="Email" class="validation"></span>
+        <label asp-for="CurrentPassword"></label>
+        <input asp-for="CurrentPassword" autocomplete="current-password" />
+        <span asp-validation-for="CurrentPassword" class="validation"></span>
+        <p class="muted-note">Ad soyad veya e-posta değişikliği için mevcut şifrenizi doğrulayın.</p>
+        <button class="button button-primary button-wide" type="submit">Hesap bilgilerini kaydet</button>
+    </form>
+</section>

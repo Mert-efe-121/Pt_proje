@@ -1,0 +1,31 @@
+@model MvcProjem.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+<section class="section-shell page-section">
+    <div class="auth-card">
+        <div class="eyebrow">HESABIN</div>
+        <h1 class="page-title">Profil <span>bilgileri.</span></h1>
+        <div class="profile-details">
+            <div><span>AD SOYAD</span><strong>@Model.FullName</strong></div>
+            <div><span>@(Model.IsAdmin ? "YÖNETİCİ KULLANICI ADI" : "E-POSTA")</span><strong>@Model.Identifier</strong></div>
+            <div><span>HESAP TÜRÜ</span><strong>@(Model.IsAdmin ? "Yönetici" : "Müşteri")</strong></div>
+        </div>
+        @if (Model.CanEdit)
+        {
+            @await Html.PartialAsync("_ProfilBilgileriForm", new MvcProjem.Models.ProfileDetailsUpdateViewModel
+            {
+                FullName = Model.FullName,
+                Email = Model.Email
+            })
+            @await Html.PartialAsync("_SifreGuncelleForm", new MvcProjem.Models.ChangePasswordViewModel())
+        }
+        <div class="auth-switch">
+            <a asp-controller="Sepet" asp-action="Siparislerim">Siparişlerimi görüntüle</a>
+            @if (Model.IsAdmin)
+            {
+                <span> · </span><a asp-controller="Admin" asp-action="Index">Yönetim paneli</a>
+            }
+        </div>
+    </div>
+</section>

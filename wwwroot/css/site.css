@@ -155,6 +155,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .auth-card .page-title { font-size: 34px; }
 .auth-card form { margin-top: 20px; }
 .auth-card label { margin-top: 14px; }
+.profile-details { display: grid; gap: 12px; margin-top: 22px; }
+.profile-details div { display: grid; gap: 7px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; }
+.profile-details span { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .08em; }
+.profile-details strong { overflow-wrap: anywhere; font-size: 13px; }
+.profile-edit-section { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.profile-edit-section .muted-note { margin: 12px 0; }
 .auth-switch { margin: 21px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
 .auth-switch a { font-weight: 600; }
 .validation { margin-top: 6px; color: #ff9a9a; font-size: 10px; }

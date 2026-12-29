@@ -1,0 +1,17 @@
+@model MvcProjem.Models.ChangePasswordViewModel
+<section class="profile-edit-section">
+    <div class="eyebrow">ŞİFRE GÜVENLİĞİ</div>
+    <form asp-action="SifreGuncelle" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <label asp-for="CurrentPasswordForChange"></label>
+        <input asp-for="CurrentPasswordForChange" autocomplete="current-password" />
+        <span asp-validation-for="CurrentPasswordForChange" class="validation"></span>
+        <label asp-for="NewPassword"></label>
+        <input asp-for="NewPassword" autocomplete="new-password" />
+        <span asp-validation-for="NewPassword" class="validation"></span>
+        <label asp-for="ConfirmNewPassword"></label>
+        <input asp-for="ConfirmNewPassword" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmNewPassword" class="validation"></span>
+        <button class="button button-primary button-wide" type="submit">Şifreyi güncelle</button>
+    </form>
+</section>
