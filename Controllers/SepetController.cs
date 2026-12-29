@@ -100,7 +100,10 @@ public class SepetController(StoreService store) : Controller
             Address = model.Address,
             PaymentMethod = model.PaymentMethod,
             CardholderName = model.CardholderName,
-            CardNumber = model.CardNumber,
+            CardNumber = model.CardNumber is { } cardNumber &&
+                Regex.IsMatch(cardNumber, @"^\d{4}(?: \d{4}){3}$")
+                    ? cardNumber.Replace(" ", "")
+                    : model.CardNumber ?? "",
             CardExpiry = model.CardExpiry,
             CardCvc = model.CardCvc,
             Cart = BuildCart()
