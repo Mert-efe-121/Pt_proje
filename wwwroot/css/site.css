@@ -185,6 +185,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-heading .page-title { margin-bottom: 0; }
 .admin-badge { padding: 8px 11px; border: 1px solid #475238; border-radius: 20px; color: var(--lime); font: 9px var(--mono); }
 .trash-open-button { background: transparent; cursor: pointer; }
+.admin-stock-alert { margin-top: 20px; padding: 16px 18px; border: 1px solid #693e43; border-left: 4px solid #ff8585; border-radius: 7px; background: #ff747410; }
+.admin-stock-alert h2 { margin: 7px 0; color: #ffb1b1; font: 600 18px var(--display); }
+.admin-stock-alert p { margin: 0 0 12px; color: #d7bfc1; font-size: 12px; }
+.admin-stock-alert ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.admin-stock-alert li { display: flex; justify-content: space-between; gap: 12px; color: #d7bfc1; font-size: 12px; }
+.admin-stock-alert li strong { color: #ffb1b1; white-space: nowrap; }
 .admin-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin: 26px 0 18px; }
 .admin-stats>div { padding: 17px 19px; border: 1px solid #2b2e36; border-radius: 7px; background: var(--panel); }
 .admin-stats span { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .7px; }

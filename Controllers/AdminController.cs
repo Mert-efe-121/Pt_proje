@@ -15,6 +15,7 @@ public class AdminController(
     IWebHostEnvironment environment) : Controller
 {
     private const long MaxProductImageSize = 5 * 1024 * 1024;
+    private const int CriticalStockThreshold = 3;
 
     public IActionResult Index()
     {
@@ -139,6 +140,11 @@ public class AdminController(
         ViewBag.ConfiguredAdminUsername = configuration["Admin:Username"];
         ViewBag.AuditLogs = audit.GetRecent();
         ViewBag.TrashedProducts = store.GetTrashedProducts();
+        ViewBag.CriticalStockProducts = store.GetAllProducts()
+            .Where(product => product.Stock < CriticalStockThreshold)
+            .OrderBy(product => product.Stock)
+            .ThenBy(product => product.Name)
+            .ToArray();
         ViewBag.NewProduct = newProduct ?? new NewProductViewModel();
         ViewBag.NewAdmin = newAdmin ?? new NewAdminAccountViewModel();
     }

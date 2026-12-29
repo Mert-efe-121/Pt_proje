@@ -9,9 +9,24 @@
     var newProduct = ViewBag.NewProduct as MvcProjem.Models.NewProductViewModel ?? new();
     var newAdmin = ViewBag.NewAdmin as MvcProjem.Models.NewAdminAccountViewModel ?? new();
     var trashedProducts = ViewBag.TrashedProducts as IReadOnlyList<MvcProjem.Models.TrashedProduct> ?? [];
+    var criticalStockProducts = ViewBag.CriticalStockProducts as IReadOnlyList<MvcProjem.Models.Product> ?? [];
 }
 <section class="section-shell page-section">
     <div class="admin-heading"><div><div class="eyebrow">LEVYPC / YÖNETİM</div><h1 class="page-title">Stok <span>kontrolü.</span></h1></div><div class="admin-heading-actions"><button class="admin-badge trash-open-button" type="button" data-open-trash>ÇÖP KUTUSU (@trashedProducts.Count)</button><span class="admin-badge">● YÖNETİCİ</span></div></div>
+    @if (criticalStockProducts.Count > 0)
+    {
+        <section class="admin-stock-alert" role="alert" aria-labelledby="critical-stock-title">
+            <div class="eyebrow">KRİTİK STOK UYARISI</div>
+            <h2 id="critical-stock-title">Stoğu 3’ün altında olan ürünler</h2>
+            <p>@criticalStockProducts.Count ürünün stoğu kritik seviyede.</p>
+            <ul>
+                @foreach (var product in criticalStockProducts)
+                {
+                    <li><span>@product.Name</span><strong>@product.Stock adet</strong></li>
+                }
+            </ul>
+        </section>
+    }
     <div class="admin-stats"><div><span>ÜRÜN ÇEŞİDİ</span><strong>@Model.Count</strong></div><div><span>TOPLAM STOK</span><strong>@Model.Sum(product => product.Stock)</strong></div><div><span>SİPARİŞ</span><strong>@orders.Count</strong></div></div>
     <div class="admin-grid"><section class="admin-card"><div class="section-heading compact"><div><div class="eyebrow">KATALOG</div><h2>Ürün stokları</h2></div><input class="admin-product-search" type="search" placeholder="Ürün ara..." aria-label="Ürün adı veya kategorisine göre ara" data-admin-product-search /></div>
         <div class="table-wrap"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>FİYAT</th><th>STOK</th><th>STOK EKLE</th><th>ÜRÜNÜ KALDIR</th></tr></thead><tbody>

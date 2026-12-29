@@ -809,4 +809,4 @@ C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.runtimeconfig.dev.json
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.dll
 C:\Users\egeme\.copilot\session-state\fd0e20fc-011b-4662-b1c7-426f817b9063\build\MvcProjem.pdb
-C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\5rjfydcqlz-{0}-lix1081wfz-lix1081wfz.gz
+C:\Users\egeme\Desktop\Pt_proje\obj\Debug\net11.0\compressed\5rjfydcqlz-{0}-sa9ze2bqwa-sa9ze2bqwa.gz

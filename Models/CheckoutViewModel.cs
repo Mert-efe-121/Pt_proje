@@ -17,7 +17,7 @@ public sealed class CheckoutViewModel
     [Display(Name = "Kart sahibi")]
     public string CardholderName { get; set; } = "";
 
-    [StringLength(16)]
+    [StringLength(19)]
     [Display(Name = "Kart numarası")]
     public string CardNumber { get; set; } = "";
 
