@@ -25,13 +25,23 @@ public class HesapController(
         ViewBag.ReturnUrl = returnUrl;
         if (!ModelState.IsValid)
             return View(model);
-        var account = accounts.Validate(model.Email, model.Password);
+
+        if (TryAuthenticateAdmin(model.Username, model.Password, out var adminUsername, out var adminFullName))
+        {
+            audit.Record(adminUsername, "admin_login");
+            await SignInAsync(adminUsername, adminUsername, adminFullName, AccountService.AdminRole, isAdminAccount: true);
+            return RedirectToAction("Index", "Admin");
+        }
+
+        var account = accounts.Validate(model.Username, model.Password);
         if (account is null)
         {
-            ModelState.AddModelError("", "E-posta veya şifre hatalı.");
+            ModelState.AddModelError("", "Kullanıcı adı veya şifre hatalı.");
             return View(model);
         }
-        await SignInAsync(account.Email, account.FullName, "Customer");
+        await SignInAsync(account.Email, account.Email, account.FullName, account.Role);
+        if (account.Role == AccountService.AdminRole)
+            return RedirectToAction("Index", "Admin");
         return LocalRedirect(ValidReturnUrl(returnUrl) ?? Url.Action("Index", "Home")!);
     }
 
@@ -45,10 +55,10 @@ public class HesapController(
             return View(model);
         if (!accounts.Register(model.Email, model.FullName, model.Password))
         {
-            ModelState.AddModelError(nameof(model.Email), "Bu e-posta adresi zaten kayıtlı.");
+            ModelState.AddModelError("", "Bu e-posta adresi zaten kayıtlı veya aynı ad soyad ve şifreyle hesap mevcut.");
             return View(model);
         }
-        await SignInAsync(model.Email, model.FullName, "Customer");
+        await SignInAsync(model.Email.Trim(), model.Email.Trim(), model.FullName.Trim(), AccountService.CustomerRole);
         return RedirectToAction("Index", "Home");
     }
 
@@ -60,28 +70,19 @@ public class HesapController(
     {
         if (!ModelState.IsValid)
             return View(model);
-        var username = configuration["Admin:Username"];
-        var password = configuration["Admin:Password"];
-        var administrator = accounts.ValidateAdmin(model.Username, model.Password);
-        var configuredAdmin = !string.IsNullOrWhiteSpace(username) &&
-                              !string.IsNullOrWhiteSpace(password) &&
-                              string.Equals(model.Username, username, StringComparison.Ordinal) &&
-                              string.Equals(model.Password, password, StringComparison.Ordinal);
-        if (administrator is null && !configuredAdmin &&
-            (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password)))
+        if (!TryAuthenticateAdmin(model.Username, model.Password, out var signedInUsername, out var fullName))
         {
-            ModelState.AddModelError("", "Yönetici girişi yapılandırılmamış. Admin__Username ve Admin__Password ortam değişkenlerini tanımlayın.");
+            var username = configuration["Admin:Username"];
+            var password = configuration["Admin:Password"];
+            ModelState.AddModelError("",
+                string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password)
+                    ? "Yönetici girişi yapılandırılmamış. Admin__Username ve Admin__Password ortam değişkenlerini tanımlayın."
+                    : "Yönetici adı veya şifre hatalı.");
             return View(model);
         }
-        if (administrator is null && !configuredAdmin)
-        {
-            ModelState.AddModelError("", "Yönetici adı veya şifre hatalı.");
-            return View(model);
-        }
-        var signedInUsername = administrator?.Username ?? username!;
-        var fullName = administrator?.FullName ?? "Yönetici";
+
         audit.Record(signedInUsername, "admin_login");
-        await SignInAsync(signedInUsername, fullName, "Admin");
+        await SignInAsync(signedInUsername, signedInUsername, fullName, AccountService.AdminRole, isAdminAccount: true);
         return RedirectToAction("Index", "Admin");
     }
 
@@ -92,17 +93,39 @@ public class HesapController(
         return RedirectToAction("Index", "Home");
     }
 
-    private Task SignInAsync(string email, string name, string role)
+    private Task SignInAsync(string username, string email, string name, string role, bool isAdminAccount = false)
     {
         var identity = new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.NameIdentifier, email),
+            new Claim(ClaimTypes.NameIdentifier, username),
             new Claim(ClaimTypes.Name, name),
             new Claim(ClaimTypes.Email, email),
-            new Claim(ClaimTypes.Role, role)
+            new Claim(ClaimTypes.Role, role),
+            new Claim("account_source", isAdminAccount ? "admin" : "customer")
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         return HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity));
+    }
+
+    private bool TryAuthenticateAdmin(string username, string password, out string signedInUsername, out string fullName)
+    {
+        var administrator = accounts.ValidateAdmin(username, password);
+        var configuredUsername = configuration["Admin:Username"];
+        var configuredPassword = configuration["Admin:Password"];
+        var isConfiguredAdmin = !string.IsNullOrWhiteSpace(configuredUsername) &&
+                                !string.IsNullOrWhiteSpace(configuredPassword) &&
+                                string.Equals(username, configuredUsername, StringComparison.Ordinal) &&
+                                string.Equals(password, configuredPassword, StringComparison.Ordinal);
+        if (administrator is null && !isConfiguredAdmin)
+        {
+            signedInUsername = "";
+            fullName = "";
+            return false;
+        }
+
+        signedInUsername = administrator?.Username ?? configuredUsername!;
+        fullName = administrator?.FullName ?? "Yönetici";
+        return true;
     }
 
     private string? ValidReturnUrl(string? url) => Url.IsLocalUrl(url) ? url : null;

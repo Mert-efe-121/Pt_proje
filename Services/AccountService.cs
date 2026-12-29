@@ -7,6 +7,9 @@ namespace MvcProjem.Services;
 
 public sealed class AccountService
 {
+    public const string CustomerRole = "Customer";
+    public const string AdminRole = "Admin";
+
     private readonly object gate = new();
     private readonly Dictionary<string, CustomerAccount> accounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly PasswordHasher<CustomerAccount> passwordHasher = new();
@@ -22,7 +25,10 @@ public sealed class AccountService
         if (File.Exists(accountsFile))
         {
             foreach (var account in JsonSerializer.Deserialize<List<CustomerAccount>>(File.ReadAllText(accountsFile)) ?? [])
+            {
                 accounts[account.Email] = account;
+                account.Username = account.FullName;
+            }
         }
         if (File.Exists(administratorsFile))
         {
@@ -33,11 +39,18 @@ public sealed class AccountService
 
     public bool Register(string email, string fullName, string password)
     {
-        var account = new CustomerAccount(email.Trim(), fullName.Trim());
+        var account = new CustomerAccount(email.Trim(), fullName.Trim())
+        {
+            Username = fullName.Trim()
+        };
         account.PasswordHash = passwordHasher.HashPassword(account, password);
         lock (gate)
         {
-            if (accounts.ContainsKey(account.Email))
+            if (accounts.ContainsKey(account.Email) ||
+                accounts.Values.Any(existing =>
+                    string.Equals(existing.FullName, account.FullName, StringComparison.OrdinalIgnoreCase) &&
+                    passwordHasher.VerifyHashedPassword(existing, existing.PasswordHash, password) !=
+                    PasswordVerificationResult.Failed))
                 return false;
             accounts.Add(account.Email, account);
             try
@@ -57,14 +70,23 @@ public sealed class AccountService
         }
     }
 
-    public CustomerAccount? Validate(string email, string password)
+    public CustomerAccount? Validate(string username, string password)
     {
         lock (gate)
         {
-            if (!accounts.TryGetValue(email.Trim(), out var account))
-                return null;
-            return passwordHasher.VerifyHashedPassword(account, account.PasswordHash, password) ==
-                   PasswordVerificationResult.Failed ? null : account;
+            CustomerAccount? matchedAccount = null;
+            foreach (var account in accounts.Values)
+            {
+                if (!string.Equals(account.FullName, username.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                    passwordHasher.VerifyHashedPassword(account, account.PasswordHash, password) ==
+                    PasswordVerificationResult.Failed)
+                    continue;
+
+                if (matchedAccount is not null)
+                    return null;
+                matchedAccount = account;
+            }
+            return matchedAccount;
         }
     }
 
@@ -72,8 +94,49 @@ public sealed class AccountService
     {
         lock (gate)
             return accounts.Values.OrderBy(account => account.FullName)
-                .Select(account => new CustomerSummary(account.Email, account.FullName, account.CreatedAt))
+                .Select(account => new CustomerSummary(account.Username, account.Email, account.FullName, account.CreatedAt, account.Role))
                 .ToList();
+    }
+
+    public bool SetCustomerRole(string email, string role)
+    {
+        if (string.IsNullOrWhiteSpace(email) || role is not (CustomerRole or AdminRole))
+            return false;
+
+        lock (gate)
+        {
+            if (!accounts.TryGetValue(email.Trim(), out var account))
+                return false;
+
+            var previousRole = account.Role;
+            account.Role = role;
+            try
+            {
+                var directory = Path.GetDirectoryName(accountsFile)!;
+                Directory.CreateDirectory(directory);
+                var temporaryFile = accountsFile + ".tmp";
+                File.WriteAllText(temporaryFile, JsonSerializer.Serialize(accounts.Values));
+                File.Move(temporaryFile, accountsFile, true);
+            }
+            catch
+            {
+                account.Role = previousRole;
+                throw;
+            }
+            return true;
+        }
+    }
+
+    public bool IsCustomerAdministrator(string email)
+    {
+        lock (gate)
+            return accounts.TryGetValue(email.Trim(), out var account) && account.Role == AdminRole;
+    }
+
+    public bool HasAdministratorAccount(string username)
+    {
+        lock (gate)
+            return administrators.ContainsKey(username.Trim());
     }
 
     public IReadOnlyList<AdminSummary> GetAdministrators()
@@ -127,6 +190,8 @@ public sealed class AccountService
         public string FullName { get; } = fullName;
         public string PasswordHash { get; set; } = "";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public string Role { get; set; } = CustomerRole;
+        public string Username { get; set; } = "";
     }
 
     public sealed class AdminAccount(string username, string fullName)
@@ -137,6 +202,6 @@ public sealed class AccountService
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 
-    public sealed record CustomerSummary(string Email, string FullName, DateTime CreatedAt);
+    public sealed record CustomerSummary(string Username, string Email, string FullName, DateTime CreatedAt, string Role);
     public sealed record AdminSummary(string Username, string FullName, DateTime CreatedAt);
 }

@@ -28,7 +28,7 @@
                     <strong class="line-total" id="line-total-@item.Product.Id">@item.Total.ToString("N0") ₺</strong>
                 </article>
             }
-            <div class="cart-update-actions"><button class="small-button" type="submit">Sepeti Güncelle</button></div>
+            <div class="cart-update-actions"><span class="muted-note" role="status">Adet değişiklikleri otomatik kaydedilir.</span></div>
         </form><aside class="summary-card"><div class="eyebrow">SİPARİŞ ÖZETİ</div><div class="summary-line"><span>Ara toplam</span><strong id="cart-subtotal">@Model.Total.ToString("N0") ₺</strong></div><div class="summary-line"><span>Kargo</span><span>Sonraki adımda</span></div><div class="summary-total"><span>Toplam</span><strong id="cart-total">@Model.Total.ToString("N0") ₺</strong></div><a class="button button-primary button-wide" asp-action="Odeme" data-cart-checkout>Teslimata geç <span>→</span></a><a class="back-link" asp-controller="Home" asp-action="Index">← Alışverişe devam et</a></aside></div>
     }
 </section>
@@ -42,6 +42,13 @@
         const formatPrice = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
         let hasUnsavedChanges = false;
         let continueToCheckout = false;
+        let saveTimer;
+
+        const saveCart = (proceedToCheckout = false) => {
+            clearTimeout(saveTimer);
+            continueToCheckout = proceedToCheckout;
+            cartUpdateForm.requestSubmit();
+        };
 
         const updateCartTotals = () => {
             let total = 0;
@@ -59,7 +66,12 @@
             input.addEventListener("input", () => {
                 updateCartTotals();
                 hasUnsavedChanges = true;
-                if (input.value === "0") cartUpdateForm.requestSubmit();
+                if (input.value === "0") {
+                    saveCart();
+                    return;
+                }
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => saveCart(), 500);
             });
         });
 
@@ -69,19 +81,20 @@
                 input.value = "0";
                 updateCartTotals();
                 hasUnsavedChanges = true;
-                cartUpdateForm.requestSubmit();
+                saveCart();
             });
         });
 
         cartUpdateForm.addEventListener("submit", () => {
+            clearTimeout(saveTimer);
             continueToCheckoutInput.value = continueToCheckout ? "true" : "false";
+            hasUnsavedChanges = false;
         });
 
         checkoutLink.addEventListener("click", event => {
             if (!hasUnsavedChanges) return;
             event.preventDefault();
-            continueToCheckout = true;
-            cartUpdateForm.requestSubmit();
+            saveCart(true);
         });
     }
     </script>

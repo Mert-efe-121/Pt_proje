@@ -30,6 +30,31 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            if (context.Principal?.IsInRole(AccountService.AdminRole) == true)
+            {
+                var username = context.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var configuredAdminUsername = builder.Configuration["Admin:Username"];
+                var email = context.Principal.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+                var accountSource = context.Principal.FindFirst("account_source")?.Value;
+                var isConfiguredAdmin = accountSource == "admin" &&
+                    !string.IsNullOrWhiteSpace(configuredAdminUsername) &&
+                    string.Equals(username, configuredAdminUsername, StringComparison.Ordinal) &&
+                    string.Equals(email, configuredAdminUsername, StringComparison.Ordinal);
+                var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountService>();
+                var isActiveAdmin = accountSource switch
+                {
+                    "admin" => username is not null && accounts.HasAdministratorAccount(username),
+                    "customer" => email is not null && accounts.IsCustomerAdministrator(email),
+                    _ => false
+                };
+                if (!isConfiguredAdmin && !isActiveAdmin)
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
             }
         };
     });

@@ -38,14 +38,10 @@
                     <a asp-controller="Admin" asp-action="Index">Yönetim</a>
                     <a asp-controller="Admin" asp-action="Index" asp-fragment="yoneticiler">Yöneticiler</a>
                 }
-                else
-                {
-                    <a asp-controller="Hesap" asp-action="AdminGiris">Yönetim</a>
-                }
             </div>
             <div class="nav-actions">
                 <a class="nav-account" asp-controller="Hesap" asp-action="Giris">
-                    @if (User.Identity?.IsAuthenticated == true) { <span>@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value</span> }
+                    @if (User.Identity?.IsAuthenticated == true) { <span>@User.Identity.Name</span> }
                     else { <span>Giriş yap</span> }
                 </a>
                 <a class="nav-account" asp-controller="Sepet" asp-action="Siparislerim">Siparişlerim</a>
