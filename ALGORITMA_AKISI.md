@@ -29,52 +29,56 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Giriş sayfası] --> B{Giriş türü}
-    B -->|Müşteri| C[Müşteri hesabında doğrula]
-    B -->|Yönetici| D[Admin hesabında doğrula]
-    D --> E{Eklenen admin hesabı var mı}
-    E -->|Evet| F[PasswordHasher doğrula]
-    E -->|Hayır| G[Environment yapılandırmasını doğrula]
-    C --> H{Ad soyad + parola eşleşti mi}
-    H -->|Hayır| I[Hata göster]
-    H -->|Evet| J[ClaimPrincipal oluştur]
-    F --> K{Parola doğru mu}
-    G --> K
-    K -->|Hayır| I
-    K -->|Evet| J
-    J --> L[Cookie oturumu oluştur]
-    L --> M{Kullanıcı rolü}
-    M -->|Admin| N[/Admin/Index]
-    M -->|Customer| O[ReturnUrl veya ana sayfa]
-    P[Sonraki istek] --> Q{Cookie geçerli mi}
-    Q -->|Hayır| R[/Hesap/Giris]
-    Q -->|Evet| S{Rol/hesap hala aktif mi}
-    S -->|Hayır| R
-    S -->|Evet| T[İstek devam eder]
+    A["Giriş sayfası"] --> B{"Giriş türü"}
+    B -->|"Müşteri"| C["Müşteri hesabını doğrula"]
+    B -->|"Yönetici"| D["Yönetici girişini doğrula"]
+    C --> E{"Ad soyad ve parola eşleşti mi"}
+    E -->|"Hayır"| F["Hata mesajı göster"]
+    E -->|"Evet"| G["Müşteri ClaimPrincipal oluştur"]
+    D --> H{"Ek yönetici hesabı var mı"}
+    H -->|"Evet"| I["PasswordHasher ile parolayı doğrula"]
+    H -->|"Hayır"| J["Admin ortam ayarlarını doğrula"]
+    I --> K{"Ek yönetici geçerli mi"}
+    J --> L{"Yapılandırılan bilgiler eşleşti mi"}
+    K -->|"Hayır"| F
+    K -->|"Evet"| M["Yönetici ClaimPrincipal oluştur"]
+    L -->|"Hayır"| F
+    L -->|"Evet"| M
+    G --> N["Cookie oturumunu oluştur"]
+    M --> N
+    N --> O{"Kullanıcı rolü"}
+    O -->|"Admin"| P["/Admin/Index"]
+    O -->|"Customer"| Q["Yerel ReturnUrl veya /Home/Index"]
+    R["Sonraki yetkili istek"] --> S{"Cookie geçerli mi"}
+    S -->|"Hayır"| T["/Hesap/Giris"]
+    S -->|"Evet"| U{"Rol ve hesap hâlâ aktif mi"}
+    U -->|"Hayır"| T
+    U -->|"Evet"| V["İsteğe izin ver"]
 ```
 
 ## 3. Ürün Arama ve Sıralama Akışı
 
 ```mermaid
 flowchart TD
-    A[Kullanıcı arama metni girer] --> B[250 ms bekle]
-    B --> C[/Home/Ara GET isteği]
-    C --> D[StoreService.GetProducts]
-    D --> E{Kategori filtresi var mı}
-    E -->|Evet| F[Kategoriye göre filtrele]
-    E -->|Hayır| G[Filtreleme yapma]
-    F --> H{Arama metni var mı}
+    A["Kullanıcı arama metni girer"] --> B["250 ms arama gecikmesi"]
+    B --> C["GET /Home/Ara isteği"]
+    C --> D["StoreService.GetProducts çağrılır"]
+    D --> E{"Kategori seçili mi"}
+    E -->|"Evet"| F["Kategoriye göre filtrele"]
+    E -->|"Hayır"| G["Kategori filtresi uygulama"]
+    F --> H{"Arama metni dolu mi"}
     G --> H
-    H -->|Evet| I[Ad veya açıklamada ara]
-    H -->|Hayır| J[Ürün listesini al]
+    H -->|"Evet"| I["Ürün adında veya açıklamada ara"]
+    H -->|"Hayır"| J["Filtrelenmiş ürün listesini al"]
     I --> J
-    J --> K[Rezervasyonları süresi dolmuşsa sonlandır]
-    K --> L[Ürünleri sırala]
-    L --> M[Hazır sistemler önce]
-    M --> N[Kategoriye göre sırala]
-    N --> O[Ürün adına göre sırala]
-    O --> P[_ProductResults partial view]
-    P --> Q[Sayfada ürün alanını güncelle]
+    J --> K["Süresi dolmuş rezervasyonları sonlandır"]
+    K --> L["ProductOrdering ile sırala"]
+    L --> M["Hazır sistemler önce"]
+    M --> N["Kategori adına göre sırala"]
+    N --> O["Ürün adına göre sırala"]
+    O --> P["_ProductResults partial view"]
+    P --> Q["Ürün alanını canlı olarak güncelle"]
+    Q --> R["Tarayıcı URL ve arama durumunu güncelle"]
 ```
 
 ## 4. Sepete Ürün Ekleme ve Stok Rezervasyonu
@@ -111,53 +115,54 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Güncelle POST isteği] --> B{Adetlerden negatif var mı}
-    B -->|Evet| C[Hatayı göster ve sepete dön]
-    B -->|Hayır| D[Oturum sepetini al]
-    D --> E[Gönderilen her adet için]
-    E --> F{Adet 0 veya ürün bulunamadı mı}
-    F -->|Evet| G[Ürünü sepetten çıkar]
-    F -->|Hayır| H[Ürünü yeni adede ayarla]
-    G --> I[SyncCartReservation çağır]
+    A["Güncelle POST isteği"] --> B{"Adetlerden herhangi biri negatif mi"}
+    B -->|"Evet"| C["Hatayı göster ve /Sepet/Index"]
+    B -->|"Hayır"| D["Oturum sepetini al"]
+    D --> E["Gönderilen her ürün adedini kontrol et"]
+    E --> F{"Adet 0 veya ürün bulunamadı mı"}
+    F -->|"Evet"| G["Ürünü sepetten çıkar"]
+    F -->|"Hayır"| H["Ürünü yeni adede ayarla"]
+    G --> I["SyncCartReservation çağır"]
     H --> I
-    I --> J{Rezervasyon adedi değişti mi}
-    J -->|Evet| K[Sepeti mevcut stoğa göre güncelle ve uyar]
-    J -->|Hayır| L[Sepeti kaydet]
-    K --> L
-    L --> M{Ödemeye devam istendi mi}
-    M -->|Evet ve rezerve sepet dolu| N[/Sepet/Odeme]
-    M -->|Hayır veya değişiklik oldu| O[/Sepet/Index]
+    I --> J{"Stok nedeniyle rezerve adet değişti mi"}
+    J -->|"Evet"| K["Sepeti mevcut rezerve adete ayarla"]
+    K --> L["Stok değişti uyarısını göster"]
+    J -->|"Hayır"| M["Sepeti kaydet"]
+    L --> M
+    M --> N{"Ödemeye devam istendi mi"}
+    N -->|"Evet ve stok değişmedi"| O["/Sepet/Odeme"]
+    N -->|"Hayır veya stok değişti"| P["/Sepet/Index"]
 ```
 
 ## 6. Ödeme ve Sipariş Oluşturma
 
 ```mermaid
 flowchart TD
-    A[Ödeme sayfası] --> B{Kullanıcı oturum açmış mı}
-    B -->|Hayır| C[/Hesap/Giris]
-    B -->|Evet| D[Sepetteki ürünleri yükle]
-    D --> E{Sepet dolu mı}
-    E -->|Hayır| F[Sepet sayfasına yönlendir]
-    E -->|Evet| G[Adres ve ödeme bilgilerini al]
-    G --> H[ModelState doğrula]
-    H -->|Geçersiz| I[Hataları ekranda göster]
-    H -->|Geçerli| J{Ödeme yöntemi}
-    J -->|Kart| K[Kart detaylarını doğrula]
-    J -->|Kapıda ödeme| L[Ödeme durumunu ayarla]
-    K --> M{Kart geçerli mi}
-    M -->|Hayır| I
-    M -->|Evet| N[Son 4 haneyi al]
-    L --> O[Ödeme bilgisi hazır]
+    A["Ödeme sayfası"] --> B{"Kullanıcı oturum açmış mı"}
+    B -->|"Hayır"| C["/Hesap/Giris"]
+    B -->|"Evet"| D["Sepetteki ürünleri yükle"]
+    D --> E{"Sepet dolu mı"}
+    E -->|"Hayır"| F["/Sepet/Index"]
+    E -->|"Evet"| G["Adres ve ödeme bilgilerini al"]
+    G --> H["ModelState doğrula"]
+    H -->|"Geçersiz"| I["Hataları ödeme görünümünde göster"]
+    H -->|"Geçerli"| J{"Ödeme yöntemi"}
+    J -->|"Kart"| K["Kart bilgilerini doğrula"]
+    J -->|"Kapıda ödeme"| L["Ödeme durumunu ayarla"]
+    K --> M{"Kart geçerli mi"}
+    M -->|"Hayır"| I
+    M -->|"Evet"| N["Kartın son 4 hanesini al"]
+    L --> O["Kapıda ödeme bilgisi hazır"]
     N --> O
-    O --> P[Oturumdaki rezervasyon ile POST sepetini karşılaştır]
-    P --> Q{Rezervasyon eşleşiyor ve ürünler var mı}
-    Q -->|Hayır| R[Stok değişti uyarısı]
-    Q -->|Evet| S[8 karakterlik benzersiz sipariş numarası]
-    S --> T[Sipariş satırlarını ve toplamı oluştur]
-    T --> U[store.json'a sipariş ekle]
-    U --> V[Oturum rezervasyonunu kaldır]
-    V --> W[Sepet oturumunu boşalt]
-    W --> X[Sipariş tamamlandı sayfası]
+    O --> P["Oturum rezervasyonunu POST sepetiyle karşılaştır"]
+    P --> Q{"Rezervasyon ve sepet birebir eşleşiyor mu"}
+    Q -->|"Hayır"| R["Stok değişti uyarısı"]
+    Q -->|"Evet"| S["Sipariş satırlarını ve toplamı oluştur"]
+    S --> T["8 karakterlik sipariş numarası oluştur"]
+    T --> U["store.json dosyasına siparişi ekle"]
+    U --> V["Aktif oturum rezervasyonunu kaldır"]
+    V --> W["Sepet oturumunu boşalt"]
+    W --> X["/Sepet/Tamamlandi"]
     R --> I
 ```
 
